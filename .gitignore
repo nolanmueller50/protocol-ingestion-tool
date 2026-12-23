@@ -10,3 +10,6 @@ dist/
 # Company source material (confidential, large) - never commit
 *.zip
 /source-data/
+
+# Test output
+*.tsbuildinfo
