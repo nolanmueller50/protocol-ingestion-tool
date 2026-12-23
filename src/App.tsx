@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
-import { Account, Login } from './Account'
+import { Account, ChoosePassword, Login } from './Account'
 import { AddProtocol } from './AddProtocol'
 import { Deadlines } from './Deadlines'
 import { downloadWorkbook } from './export'
@@ -21,7 +21,10 @@ export function App() {
     return () => data.subscription.unsubscribe()
   }, [])
   if (session === undefined) return <p className="empty">Loading…</p>
-  return session ? <Site key={session.user.id} email={session.user.email ?? ''} /> : <Login />
+  if (!session) return <Login />
+  const email = session.user.email ?? ''
+  if (!session.user.user_metadata?.password_set) return <ChoosePassword email={email} />
+  return <Site key={session.user.id} email={email} />
 }
 
 function Site({ email }: { email: string }) {
