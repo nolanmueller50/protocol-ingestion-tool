@@ -2,6 +2,8 @@
 
 Turns research protocols into to-do lists for the field crew: what to collect, what to spray, and when.
 
+**Website:** https://nolanmueller50.github.io/protocol-ingestion-tool/ (needs a login)
+
 **One protocol:** on the website, go to Trials > Add a protocol. It gives you instructions to use with Claude or ChatGPT, and a box to paste the answer into.
 
 **Many at once:**
@@ -31,6 +33,10 @@ npm run dev
 
 The tests also check the database access rules on a temporary local database.
 
+## Publishing
+
+Every push to `main` runs the tests and, if they pass, updates the website on GitHub Pages. The Supabase URL and publishable key come from the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (Settings > Secrets and variables > Actions > Variables).
+
 ## Confidential files
 
-Protocols and trial data are confidential. Keep them in `source-data/`, which git ignores. Never commit them or use real ones in tests.
+This repository is public. Protocols and trial data are confidential. Keep them in `source-data/`, which git ignores. Never commit them or use real ones in tests.
