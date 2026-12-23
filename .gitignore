@@ -6,3 +6,7 @@
 # Dependencies and builds
 node_modules/
 dist/
+
+# Company source material (confidential, large) - never commit
+*.zip
+/source-data/
