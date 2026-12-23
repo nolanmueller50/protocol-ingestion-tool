@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CheckOff } from './CheckOff'
 import { treatmentLabel, treatments } from './export'
-import { byTrialId, shortDate, STAGES, stageOf, targetDate, today } from './logic'
+import { byCode, shortDate, STAGES, stageOf, targetDate, today } from './logic'
 import type { Update } from './store'
 import { CATEGORIES, METHODS, type Completion, type Trial } from './types'
 
@@ -74,7 +74,7 @@ export function Todo({ trials, user, update, openTrial, waiting, goTrials }: {
         <span className="muted">{left} left, {matching.length - left} finished</span>
       </div>
       <div className="filters">
-        <label>Trial <select value={trialId} onChange={(e) => setTrialId(e.target.value)}><option value="">All</option>{trials.map((t) => <option key={t.id} value={t.id}>{t.id} {t.company}</option>)}</select></label>
+        <label>Trial <select value={trialId} onChange={(e) => setTrialId(e.target.value)}><option value="">All</option>{trials.map((t) => <option key={t.id} value={t.id}>{t.code} {t.company}</option>)}</select></label>
         <label>Farm <select value={farm} onChange={(e) => setFarm(e.target.value)}><option value="">All</option>{options(trials.map((t) => t.farm)).sort().map((f) => <option key={f}>{f}</option>)}</select></label>
         <label>Stage <select value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All</option>{stagesInUse.map((s) => <option key={s}>{s}</option>)}</select></label>
         <label>Work <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option><option value="collect">Collect</option><option value="spray">Spray and apply</option></select></label>
@@ -83,7 +83,7 @@ export function Todo({ trials, user, update, openTrial, waiting, goTrials }: {
       {!shown.length && <p className="empty">{matching.length ? 'Everything here is finished.' : 'Nothing matches these filters.'}</p>}
       {stagesInUse.map((s) => {
         const group = shown.filter((i) => i.stage === s).sort((a, b) =>
-          (a.target ?? '9').localeCompare(b.target ?? '9') || byTrialId(a.trial, b.trial))
+          (a.target ?? '9').localeCompare(b.target ?? '9') || byCode(a.trial, b.trial))
         if (!group.length) return null
         return (
           <section key={s}>
@@ -92,7 +92,7 @@ export function Todo({ trials, user, update, openTrial, waiting, goTrials }: {
               {group.map((i) => (
                 <li key={i.id} className={`card ${i.kind}`}>
                   <div className="card-head">
-                    <button className="trial-id" onClick={() => openTrial(i.trial.id)} aria-label={`Open trial ${i.trial.id}`}>{i.trial.id}</button>
+                    <button className="trial-id" onClick={() => openTrial(i.trial.id)} aria-label={`Open trial ${i.trial.code}`}>{i.trial.code}</button>
                     <strong>{i.label}</strong>
                     <span className="when">{i.when}</span>
                     {i.target && !i.completion && <span className={i.target < now ? 'target late' : 'target'}>{i.target < now ? 'Was due' : 'Due'} {shortDate(i.target)}</span>}

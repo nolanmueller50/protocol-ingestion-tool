@@ -46,7 +46,7 @@ function collectRow(t: Trial): Cell[] {
       }
     }
     switch (name) {
-      case 'Trial #': return plain(t.id)
+      case 'Trial #': return plain(t.code)
       case 'Topic': return plain(t.topic)
       case 'Company': return plain(t.company)
       case 'Study': return plain(t.title)
@@ -86,7 +86,7 @@ export function treatments(a: Application): { treatment: string; mix: string }[]
 
 function sprayRow(t: Trial): Cell[] {
   return SPRAY_COLUMNS.map((name) => {
-    const fixed: Record<string, string> = { Trial: t.id, Topic: t.topic, Company: t.company, Study: t.title }
+    const fixed: Record<string, string> = { Trial: t.code, Topic: t.topic, Company: t.company, Study: t.title }
     if (name in fixed) return plain(fixed[name])
     const apps = t.applications.filter((a) => sprayColumn(a) === name)
     return {

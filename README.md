@@ -7,6 +7,15 @@ Turns research protocols into to-do lists for the field crew: what to collect, w
 3. **Import** that file on the website's Trials page, check it against the protocol wording, and approve it.
 4. **Work** from the to-do list, check items off, and export to Excel in the Trial Summary layout.
 
+## Set up Supabase (once)
+
+1. Run all of [supabase/setup.sql](supabase/setup.sql) in the Supabase SQL Editor.
+2. Turn off new sign-ups: Authentication > Sign In / Providers > Allow new users to sign up.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Never use a secret or `service_role` key.
+
+**To add a person:** create their login under Authentication > Users, and add their email (lowercase) and name to the `team` table. Both are needed.
+**To remove a person:** delete their row in `team`. Their access stops right away and their check-offs stay.
+
 ## Run the website
 
 ```
@@ -16,7 +25,7 @@ npm run dev
 
 `npm test` runs the tests and `npm run build` type-checks and builds.
 
-This version keeps everything in one browser on one computer. There are no real logins or sharing yet.
+The tests also check the database access rules on a temporary local database.
 
 ## Confidential files
 

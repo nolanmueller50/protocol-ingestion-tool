@@ -16,7 +16,7 @@ export function Deadlines({ trials, user, update, openTrial }: { trials: Trial[]
         {rows.map(({ trial, d, date }) => (
           <li key={d.id} className="card">
             <div className="card-head">
-              <button className="trial-id" onClick={() => openTrial(trial.id)} aria-label={`Open trial ${trial.id}`}>{trial.id}</button>
+              <button className="trial-id" onClick={() => openTrial(trial.id)} aria-label={`Open trial ${trial.code}`}>{trial.code}</button>
               <strong>{date ? shortDate(date) : d.date}</strong>
               {date && date < now && !d.completion && <span className="target late">Past due</span>}
               <span className="muted end">{trial.company}</span>

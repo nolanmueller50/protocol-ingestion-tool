@@ -4,7 +4,7 @@ import { DEFAULT_STANDARDS, importTrials, missingStandards, parseDate, parseTria
 
 // Made-up trial. Real protocols must never be put in this repository.
 const raw = () => ({
-  trial_id: '9_1', title: 'Example study', company: 'Example Co', crop: 'Corn', farm: 'North',
+  trial_id: '9_1', title: 'Example study', company: 'Example Co', crop: 'Corn', farm: 'North', season: 2026,
   collect: [
     { category: 'disease', what: 'Rate leaves', when: ['14 DAA', '28 DAA'], quote: 'q' },
     { category: 'harvest', what: 'Yield', when: 'at harvest', quote: 'q' },
@@ -31,8 +31,8 @@ describe('import', () => {
   })
   it('keeps good trials, skips existing ones and reports bad ones', () => {
     const bad = { ...raw(), trial_id: '9_3', collect: [{ category: 'nope', what: 'x', when: [] }] }
-    const r = importTrials(JSON.stringify([raw(), { ...raw(), trial_id: '9_2' }, bad]), ['9_1'])
-    expect(r.added.map((t) => t.id)).toEqual(['9_2'])
+    const r = importTrials(JSON.stringify([raw(), { ...raw(), trial_id: '9_2' }, bad]), ['2026/9_1', '2025/9_2'])
+    expect(r.added.map((t) => t.code)).toEqual(['9_2'])
     expect(r.skipped).toEqual(['9_1'])
     expect(r.errors[0]).toContain('9_3')
     expect(importTrials('not json', []).errors).toHaveLength(1)

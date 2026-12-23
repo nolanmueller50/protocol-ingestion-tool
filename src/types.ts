@@ -73,6 +73,8 @@ export interface Question {
 }
 export interface Trial {
   id: string
+  season: number
+  code: string // the team's trial number, such as 4_22. Used again each season
   title: string
   topic: string
   company: string
@@ -94,8 +96,6 @@ export interface StandardTask {
   when: string // separated by semicolons
 }
 export interface AppData {
-  version: 1
-  user: string
   trials: Trial[]
   standards: StandardTask[]
 }

@@ -28,8 +28,8 @@ export const toVisits = (timings: string[]): Visit[] => {
 
 export function parseTrial(raw: unknown): Trial {
   if (!isObj(raw)) throw new Error('not a trial')
-  const id = str(raw.trial_id)
-  if (!id) throw new Error('"trial_id" is missing')
+  const code = str(raw.trial_id)
+  if (!code) throw new Error('"trial_id" is missing')
 
   const tasks: Task[] = objects(raw, 'collect').map((c) => {
     const category = str(c.category)
@@ -56,14 +56,17 @@ export function parseTrial(raw: unknown): Trial {
     app.products.push({ treatment: str(s.treatment), product: str(s.product), rate: str(s.rate), quote: str(s.quote) })
   }
 
+  const planted = /^\d{4}-\d\d-\d\d$/.test(str(raw.planted)) ? str(raw.planted) : ''
   return {
-    id,
+    id: newId(),
+    season: Number(str(raw.season)) || Number(planted.slice(0, 4)) || new Date().getFullYear(),
+    code,
     title: str(raw.title),
     topic: str(raw.topic),
     company: str(raw.company),
     crop: str(raw.crop),
     farm: str(raw.farm),
-    planted: /^\d{4}-\d\d-\d\d$/.test(str(raw.planted)) ? str(raw.planted) : '',
+    planted,
     status: 'review',
     cropDestruct: str(raw.crop_destruct) || 'not stated',
     tasks,
@@ -80,8 +83,10 @@ export function parseTrial(raw: unknown): Trial {
 
 export interface ImportResult { added: Trial[]; skipped: string[]; errors: string[] }
 
+export const trialKey = (t: { season: number; code: string }) => `${t.season}/${t.code}`
+
 /** Accepts one trial or a list of trials. Trials already in the app are never overwritten. */
-export function importTrials(json: string, existingIds: string[]): ImportResult {
+export function importTrials(json: string, existing: string[]): ImportResult {
   const result: ImportResult = { added: [], skipped: [], errors: [] }
   let data: unknown
   try {
@@ -89,14 +94,14 @@ export function importTrials(json: string, existingIds: string[]): ImportResult 
   } catch {
     return { ...result, errors: ['This is not a valid JSON file.'] }
   }
-  const seen = new Set(existingIds)
+  const seen = new Set(existing)
   for (const [i, raw] of (Array.isArray(data) ? data : [data]).entries()) {
     const label = (isObj(raw) && str(raw.trial_id)) || `Item ${i + 1}`
     try {
       const trial = parseTrial(raw)
-      if (seen.has(trial.id)) result.skipped.push(trial.id)
+      if (seen.has(trialKey(trial))) result.skipped.push(trial.code)
       else {
-        seen.add(trial.id)
+        seen.add(trialKey(trial))
         result.added.push(trial)
       }
     } catch (e) {
@@ -175,7 +180,7 @@ export const shortDate = (iso: string) => {
   return `${m}/${d}/${y % 100}`
 }
 
-export const byTrialId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, undefined, { numeric: true })
+export const byCode = (a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code, undefined, { numeric: true })
 
 // ---------- Standard tasks ----------
 
@@ -192,4 +197,4 @@ export function missingStandards(trial: Trial, standards: StandardTask[]): Task[
     .map((s) => ({ id: newId(), category: s.category, what: s.what, quote: '', source: 'team', visits: toVisits(s.when.split(';')) }))
 }
 
-export const emptyData = (): AppData => ({ version: 1, user: '', trials: [], standards: DEFAULT_STANDARDS })
+export const emptyData = (): AppData => ({ trials: [], standards: DEFAULT_STANDARDS })

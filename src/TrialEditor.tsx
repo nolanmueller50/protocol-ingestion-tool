@@ -27,7 +27,7 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
     <>
       <button className="link" onClick={back}>← All trials</button>
       <div className="title-row">
-        <h1><span className="trial-id">{trial.id}</span> {trial.company}</h1>
+        <h1><span className="trial-id">{trial.code}</span> {trial.company}</h1>
         {trial.status === 'review'
           ? <button className="primary" onClick={() => edit((t) => { t.status = 'live' })}>{openMust ? `Approve with ${openMust} unanswered` : 'Approve trial'}</button>
           : <button onClick={() => edit((t) => { t.status = 'review' })}>Take off to-do list</button>}
@@ -127,7 +127,7 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
 
       <section className="panel">
         {confirming
-          ? <div className="actions"><span>Delete trial {trial.id}{started ? ' and its check-offs' : ''}? This can’t be undone.</span>
+          ? <div className="actions"><span>Delete trial {trial.code}{started ? ' and its check-offs' : ''}? This can’t be undone.</span>
               <button className="danger-button" onClick={() => { back(); update((d) => { d.trials = d.trials.filter((t) => t.id !== trial.id) }) }}>Delete trial</button>
               <button onClick={() => setConfirming(false)}>Keep it</button></div>
           : <button className="link danger" onClick={() => setConfirming(true)}>Delete this trial</button>}

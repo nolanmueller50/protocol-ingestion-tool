@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { byTrialId, importTrials, newId } from './logic'
+import { importTrials, newId, trialKey } from './logic'
 import type { Update } from './store'
-import { CATEGORIES, type AppData, type Category } from './types'
+import { CATEGORIES, type AppData, type Category, type Trial } from './types'
 
-export function Trials({ data, update, open }: { data: AppData; update: Update; open: (id: string) => void }) {
+export function Trials({ data, trials, season, update, open }: { data: AppData; trials: Trial[]; season?: number; update: Update; open: (id: string) => void }) {
   const [message, setMessage] = useState<string[]>([])
 
   async function onFiles(input: HTMLInputElement) {
     const lines: string[] = []
-    const ids = data.trials.map((t) => t.id)
+    const known = data.trials.map(trialKey)
     for (const file of Array.from(input.files ?? [])) {
-      const r = importTrials(await file.text(), ids)
-      ids.push(...r.added.map((t) => t.id))
+      const r = importTrials(await file.text(), known)
+      known.push(...r.added.map(trialKey))
       if (r.added.length) update((d) => { d.trials.push(...r.added) })
-      if (r.added.length) lines.push(`Added ${r.added.map((t) => t.id).join(', ')}.`)
+      if (r.added.length) lines.push(`Added ${r.added.map((t) => t.code).join(', ')}.`)
       if (r.skipped.length) lines.push(`Already here, so left unchanged: ${r.skipped.join(', ')}.`)
       lines.push(...r.errors.map((e) => `Not added. ${file.name}: ${e}`))
     }
@@ -21,11 +21,10 @@ export function Trials({ data, update, open }: { data: AppData; update: Update; 
     setMessage(lines)
   }
 
-  const trials = [...data.trials].sort(byTrialId)
   return (
     <>
       <div className="title-row">
-        <h1>Trials</h1>
+        <h1>Trials {season && <span className="count">{season}</span>}</h1>
         <label className="button primary">Import trials<input type="file" accept=".json,application/json" multiple onChange={(e) => onFiles(e.currentTarget)} /></label>
       </div>
       {message.length > 0 && <div className="notice" role="status">{message.map((m) => <p key={m}>{m}</p>)}</div>}
@@ -36,7 +35,7 @@ export function Trials({ data, update, open }: { data: AppData; update: Update; 
           return (
             <li key={t.id}>
               <button onClick={() => open(t.id)}>
-                <span className="trial-id">{t.id}</span>
+                <span className="trial-id">{t.code}</span>
                 <span className="grow"><strong>{t.company || 'No company'}</strong><span className="muted">{t.title}</span></span>
                 {must > 0 && <span className="target late">{must} to answer</span>}
                 <span className={`status ${t.status}`}>{t.status === 'live' ? 'Approved' : 'Needs review'}</span>

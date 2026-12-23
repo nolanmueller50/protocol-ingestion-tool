@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { useEffect, useState } from 'react'
+import { Account, Login } from './Account'
 import { Deadlines } from './Deadlines'
 import { downloadWorkbook } from './export'
-import { byTrialId, today } from './logic'
+import { byCode, today } from './logic'
 import { useStore } from './store'
+import { supabase } from './supabase'
 import { Todo } from './Todo'
 import { TrialEditor } from './TrialEditor'
 import { Trials } from './Trials'
@@ -11,33 +14,40 @@ type View = 'todo' | 'deadlines' | 'trials'
 const TABS: [View, string][] = [['todo', 'To do'], ['deadlines', 'Deadlines'], ['trials', 'Trials']]
 
 export function App() {
-  const [data, update, saveError] = useStore()
+  const [session, setSession] = useState<Session | null | undefined>()
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  if (session === undefined) return <p className="empty">Loading…</p>
+  return session ? <Site key={session.user.id} email={session.user.email ?? ''} /> : <Login />
+}
+
+function Site({ email }: { email: string }) {
+  const { data, user, update, status, error, waiting, offline, retry } = useStore(email)
   const [view, setView] = useState<View>('todo')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [account, setAccount] = useState(false)
+  const [chosenSeason, setSeason] = useState<number | null>(null)
   const [exportError, setExportError] = useState('')
-  const live = data.trials.filter((t) => t.status === 'live').sort(byTrialId)
-  const open = data.trials.find((t) => t.id === openId)
 
-  const go = (v: View, id: string | null = null) => { setView(v); setOpenId(id); window.scrollTo(0, 0) }
-
-  if (!data.user) {
+  if (status !== 'ready') {
     return (
-      <main className="welcome">
-        <h1>Trial To-Dos</h1>
-        <form onSubmit={(e) => {
-          e.preventDefault()
-          const name = String(new FormData(e.currentTarget).get('name')).trim()
-          if (name) update((d) => { d.user = name })
-        }}>
-          <label>Your name
-            <input name="name" autoFocus required maxLength={60} autoComplete="name" />
-          </label>
-          <p className="muted">This is saved with each item you check off.</p>
-          <button className="primary">Continue</button>
-        </form>
+      <main className="empty">
+        {status === 'loading' && <p>Loading…</p>}
+        {status === 'failed' && <><p>Couldn’t load the trials. Check your connection.</p><button className="primary" onClick={retry}>Try again</button></>}
+        {status === 'not-on-team' && <p>{email} isn’t on the team list yet. Ask the person who runs this site to add you.</p>}
+        {status !== 'loading' && <button className="link" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>}
       </main>
     )
   }
+
+  const seasons = [...new Set(data.trials.map((t) => t.season))].sort((a, b) => b - a)
+  const season = chosenSeason !== null && seasons.includes(chosenSeason) ? chosenSeason : seasons[0]
+  const trials = data.trials.filter((t) => t.season === season).sort(byCode)
+  const live = trials.filter((t) => t.status === 'live')
+  const open = data.trials.find((t) => t.id === openId)
+  const go = (v: View, id: string | null = null) => { setView(v); setOpenId(id); window.scrollTo(0, 0) }
 
   return (
     <>
@@ -49,20 +59,24 @@ export function App() {
           ))}
         </nav>
         <div className="header-end">
+          <span className="muted small" role="status">{waiting ? 'Saving…' : 'All changes saved'}</span>
+          {seasons.length > 1 && <select aria-label="Season" value={season} onChange={(e) => { setSeason(Number(e.target.value)); setOpenId(null) }}>{seasons.map((s) => <option key={s}>{s}</option>)}</select>}
           <button disabled={!live.length} title={live.length ? '' : 'Approve a trial first'} onClick={() => {
             setExportError('')
-            downloadWorkbook(live, `trial-summary-${today()}.xlsx`).catch(() => setExportError('The Excel file could not be created. Please try again.'))
+            downloadWorkbook(live, `trial-summary-${season}-${today()}.xlsx`).catch(() => setExportError('The Excel file could not be created. Please try again.'))
           }}>Export to Excel</button>
-          <button className="link" title="Change name" onClick={() => update((d) => { d.user = '' })}>{data.user}</button>
+          <button className="link" aria-expanded={account} onClick={() => setAccount(!account)}>{user}</button>
         </div>
       </header>
       <main>
-        {(saveError || exportError) && <p className="alert" role="alert">{saveError || exportError}</p>}
-        {view === 'todo' && <Todo trials={live} user={data.user} update={update} openTrial={(id) => go('trials', id)} waiting={data.trials.length - live.length} goTrials={() => go('trials')} />}
-        {view === 'deadlines' && <Deadlines trials={live} user={data.user} update={update} openTrial={(id) => go('trials', id)} />}
+        {account && <Account name={user} email={email} unsaved={waiting > 0} close={() => setAccount(false)} />}
+        {offline && <p className="notice" role="alert">No connection. Your changes will save when it’s back, so keep this page open.</p>}
+        {(error || exportError) && <p className="alert" role="alert">{error || exportError}</p>}
+        {view === 'todo' && <Todo trials={live} user={user} update={update} openTrial={(id) => go('trials', id)} waiting={trials.length - live.length} goTrials={() => go('trials')} />}
+        {view === 'deadlines' && <Deadlines trials={live} user={user} update={update} openTrial={(id) => go('trials', id)} />}
         {view === 'trials' && (open
           ? <TrialEditor key={open.id} trial={open} standards={data.standards} update={update} back={() => go('trials')} />
-          : <Trials data={data} update={update} open={(id) => go('trials', id)} />)}
+          : <Trials data={data} trials={trials} season={season} update={update} open={(id) => go('trials', id)} />)}
       </main>
     </>
   )
