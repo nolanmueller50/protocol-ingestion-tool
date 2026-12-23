@@ -8,7 +8,7 @@ import { CATEGORIES, METHODS, type Completion, type Trial } from './types'
 interface Item {
   id: string
   trial: Trial
-  kind: 'spray' | 'collect'
+  kind: 'plant' | 'spray' | 'collect'
   label: string
   when: string
   stage: string
@@ -26,6 +26,11 @@ function itemsFor(trial: Trial, update: Update): Item[] {
     if (t) change(t)
   })
   return [
+    {
+      id: trial.id, trial, kind: 'plant', label: 'Plant trial', when: 'at planting', stage: 'Planting', target: null,
+      text: '', mixes: [], quotes: [], completion: trial.planting.completion,
+      save: (c) => inTrial((t) => { t.planting.completion = c }),
+    },
     ...trial.applications.map((a): Item => ({
       id: a.id, trial, kind: 'spray', label: METHODS[a.method], when: a.stage, stage: stageOf(a.stage), target: null,
       text: '', mixes: treatments(a), quotes: [...new Set(a.products.map((p) => p.quote).filter(Boolean))], completion: a.completion,
@@ -77,7 +82,7 @@ export function Todo({ trials, user, update, openTrial, waiting, goTrials }: {
         <label>Trial <select value={trialId} onChange={(e) => setTrialId(e.target.value)}><option value="">All</option>{trials.map((t) => <option key={t.id} value={t.id}>{t.code} {t.company}</option>)}</select></label>
         <label>Farm <select value={farm} onChange={(e) => setFarm(e.target.value)}><option value="">All</option>{options(trials.map((t) => t.farm)).sort().map((f) => <option key={f}>{f}</option>)}</select></label>
         <label>Stage <select value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All</option>{stagesInUse.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label>Work <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option><option value="collect">Collect</option><option value="spray">Spray and apply</option></select></label>
+        <label>Work <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option><option value="plant">Plant</option><option value="collect">Collect</option><option value="spray">Spray and apply</option></select></label>
         <label className="inline"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show finished</label>
       </div>
       {!shown.length && <p className="empty">{matching.length ? 'Everything here is finished.' : 'Nothing matches these filters.'}</p>}

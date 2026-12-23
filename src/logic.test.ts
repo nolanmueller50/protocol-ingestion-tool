@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildSheets } from './export'
-import { DEFAULT_STANDARDS, importTrials, missingStandards, parseDate, parseTrial, stageOf, targetDate } from './logic'
+import { DEFAULT_STANDARDS, importTrials, missingStandards, parseDate, parseTrial, stageOf, targetDate, upcomingSeason } from './logic'
 
 // Made-up trial. Real protocols must never be put in this repository.
 const raw = () => ({
-  trial_id: '9_1', title: 'Example study', company: 'Example Co', crop: 'Corn', farm: 'North', season: 2026,
+  trial_id: '9_1', title: 'Example study', company: 'Example Co', crop: 'Corn', farm: 'North',
   collect: [
     { category: 'disease', what: 'Rate leaves', when: ['14 DAA', '28 DAA'], quote: 'q' },
     { category: 'harvest', what: 'Yield', when: 'at harvest', quote: 'q' },
@@ -22,7 +22,7 @@ const done = (date: string) => ({ status: 'done' as const, by: 'A', date, note: 
 
 describe('import', () => {
   it('gives each visit its own check-off and groups products by application', () => {
-    const t = parseTrial(raw())
+    const t = parseTrial(raw(), 2026)
     expect(t.tasks[0].visits.map((v) => v.when)).toEqual(['14 DAA', '28 DAA'])
     expect(t.applications).toHaveLength(1)
     expect(t.applications[0].products).toHaveLength(3)
@@ -31,12 +31,19 @@ describe('import', () => {
   })
   it('keeps good trials, skips existing ones and reports bad ones', () => {
     const bad = { ...raw(), trial_id: '9_3', collect: [{ category: 'nope', what: 'x', when: [] }] }
-    const r = importTrials(JSON.stringify([raw(), { ...raw(), trial_id: '9_2' }, bad]), ['2026/9_1', '2025/9_2'])
+    const r = importTrials(JSON.stringify([raw(), { ...raw(), trial_id: '9_2' }, bad]), ['2026/9_1', '2025/9_2'], 2026)
     expect(r.added.map((t) => t.code)).toEqual(['9_2'])
     expect(r.skipped).toEqual(['9_1'])
     expect(r.errors[0]).toContain('9_3')
-    expect(importTrials('not json', []).errors).toHaveLength(1)
+    expect(importTrials('not json', [], 2026).errors).toHaveLength(1)
   })
+})
+
+it('puts winter imports in the coming season, unless the file names one', () => {
+  expect(upcomingSeason(new Date(2026, 11, 23))).toBe(2027)
+  expect(upcomingSeason(new Date(2027, 2, 1))).toBe(2027)
+  expect(parseTrial({ ...raw(), planted: '2026-05-01' }, 2027).season).toBe(2027)
+  expect(parseTrial({ ...raw(), season: 2026 }, 2027).season).toBe(2026)
 })
 
 describe('stages', () => {
@@ -55,7 +62,7 @@ describe('dates', () => {
   ])('%s reads as %s', (text, iso) => expect(parseDate(text)).toBe(iso))
 
   it('counts from the spray only once it is done, and only if there is one spray', () => {
-    const t = parseTrial(raw())
+    const t = parseTrial(raw(), 2026)
     expect(targetDate(t, '14 DAA')).toBeNull()
     t.applications[0].completion = done('2026-07-20')
     expect(targetDate(t, '14 DAA')).toBe('2026-08-03')
@@ -64,13 +71,14 @@ describe('dates', () => {
     t.applications[0].completion.status = 'done'
     t.applications.push({ ...t.applications[0], id: 'b', stage: 'R3' })
     expect(targetDate(t, '14 DAA')).toBeNull()
-    t.planted = '2026-05-20'
+    expect(targetDate(t, '30 DAP')).toBeNull()
+    t.planting.completion = done('2026-05-20')
     expect(targetDate(t, '30 DAP')).toBe('2026-06-19')
   })
 })
 
 it('adds the standard tasks for the crop once', () => {
-  const t = parseTrial(raw())
+  const t = parseTrial(raw(), 2026)
   const added = missingStandards(t, DEFAULT_STANDARDS)
   expect(added.map((x) => x.visits.map((v) => v.when))).toEqual([['~6/10', '~7/20']])
   t.tasks.push(...added)
@@ -78,7 +86,7 @@ it('adds the standard tasks for the crop once', () => {
 })
 
 it('exports both tabs, with dates and bold for finished work', () => {
-  const t = parseTrial(raw())
+  const t = parseTrial(raw(), 2026)
   t.tasks[0].visits[0].completion = done('2026-08-03')
   t.applications[0].completion = done('2026-07-20')
   const [collect, spray] = buildSheets([t])

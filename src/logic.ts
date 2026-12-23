@@ -26,7 +26,7 @@ export const toVisits = (timings: string[]): Visit[] => {
   return (clean.length ? clean : ['not specified']).map((when) => ({ id: newId(), when }))
 }
 
-export function parseTrial(raw: unknown): Trial {
+export function parseTrial(raw: unknown, season: number): Trial {
   if (!isObj(raw)) throw new Error('not a trial')
   const code = str(raw.trial_id)
   if (!code) throw new Error('"trial_id" is missing')
@@ -56,17 +56,17 @@ export function parseTrial(raw: unknown): Trial {
     app.products.push({ treatment: str(s.treatment), product: str(s.product), rate: str(s.rate), quote: str(s.quote) })
   }
 
-  const planted = /^\d{4}-\d\d-\d\d$/.test(str(raw.planted)) ? str(raw.planted) : ''
+  const id = newId()
   return {
-    id: newId(),
-    season: Number(str(raw.season)) || Number(planted.slice(0, 4)) || new Date().getFullYear(),
+    id,
+    season: Number(str(raw.season)) || season,
     code,
     title: str(raw.title),
     topic: str(raw.topic),
     company: str(raw.company),
     crop: str(raw.crop),
     farm: str(raw.farm),
-    planted,
+    planting: { id },
     status: 'review',
     cropDestruct: str(raw.crop_destruct) || 'not stated',
     tasks,
@@ -85,8 +85,11 @@ export interface ImportResult { added: Trial[]; skipped: string[]; errors: strin
 
 export const trialKey = (t: { season: number; code: string }) => `${t.season}/${t.code}`
 
+/** Protocols arrive over the winter, so from September on the next season is the likely one. */
+export const upcomingSeason = (d = new Date()) => d.getFullYear() + (d.getMonth() >= 8 ? 1 : 0)
+
 /** Accepts one trial or a list of trials. Trials already in the app are never overwritten. */
-export function importTrials(json: string, existing: string[]): ImportResult {
+export function importTrials(json: string, existing: string[], season: number): ImportResult {
   const result: ImportResult = { added: [], skipped: [], errors: [] }
   let data: unknown
   try {
@@ -98,7 +101,7 @@ export function importTrials(json: string, existing: string[]): ImportResult {
   for (const [i, raw] of (Array.isArray(data) ? data : [data]).entries()) {
     const label = (isObj(raw) && str(raw.trial_id)) || `Item ${i + 1}`
     try {
-      const trial = parseTrial(raw)
+      const trial = parseTrial(raw, season)
       if (seen.has(trialKey(trial))) result.skipped.push(trial.code)
       else {
         seen.add(trialKey(trial))
@@ -146,13 +149,16 @@ function addDays(iso: string, days: number) {
 }
 
 /**
- * Works out a calendar date for "30 DAP" from the planting date and "14 DAA" from the spray date.
+ * Works out a calendar date for "30 DAP" from the day planting was checked off and "14 DAA" from the spray date.
  * With more than one spray it is unclear which one a DAA counts from, so no date is given.
  */
 export function targetDate(trial: Trial, when: string): string | null {
   const m = when.trim().match(/^(\d{1,3})\s*(DAP|DAA|DAT)\b/i)
   if (!m) return null
-  if (m[2].toUpperCase() === 'DAP') return trial.planted ? addDays(trial.planted, Number(m[1])) : null
+  if (m[2].toUpperCase() === 'DAP') {
+    const planting = trial.planting.completion
+    return planting?.status === 'done' ? addDays(planting.date, Number(m[1])) : null
+  }
   const sprays = trial.applications.filter((a) => a.method === 'foliar' || a.method === 'not_stated')
   if (sprays.length !== 1 || sprays[0].completion?.status !== 'done') return null
   return addDays(sprays[0].completion.date, Number(m[1]))

@@ -15,7 +15,7 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
   const openMust = trial.questions.filter((q) => q.priority === 'must' && !q.answer.trim()).length
   const questions = [...trial.questions].sort((a, b) => Number(b.priority === 'must') - Number(a.priority === 'must'))
   const minor = questions.filter((q) => q.priority === 'minor')
-  const started = [...trial.applications, ...trial.deadlines, ...trial.tasks.flatMap((t) => t.visits)].some((x) => x.completion)
+  const started = [trial.planting, ...trial.applications, ...trial.deadlines, ...trial.tasks.flatMap((t) => t.visits)].some((x) => x.completion)
 
   const question = (q: Trial['questions'][number]) => (
     <label key={q.id} className="question">{q.text}
@@ -40,7 +40,6 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
         <h2>Trial details</h2>
         <div className="fields">
           {field('title', 'Study')}{field('company', 'Company')}{field('topic', 'Topic')}{field('crop', 'Crop')}{field('farm', 'Farm')}
-          <label>Planting date <input type="date" value={trial.planted} onChange={(e) => edit((t) => { t.planted = e.target.value })} /></label>
           {field('cropDestruct', 'Crop destruct')}
         </div>
       </section>

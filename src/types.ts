@@ -80,7 +80,8 @@ export interface Trial {
   company: string
   crop: string
   farm: string
-  planted: string // YYYY-MM-DD or empty
+  /** Checked off by the crew once the trial is in the ground. Uses the trial's own id. */
+  planting: { id: string; completion?: Completion }
   status: 'review' | 'live'
   cropDestruct: string
   tasks: Task[]

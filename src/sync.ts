@@ -5,8 +5,8 @@ export interface TrialRow { id: string; season: number; code: string; version: n
 export type TrialData = Omit<Trial, 'id' | 'season' | 'code'>
 
 type Checkable = { id: string; completion?: Completion }
-const checkables = (t: Pick<Trial, 'tasks' | 'applications' | 'deadlines'>): Checkable[] =>
-  [...t.applications, ...t.tasks.flatMap((x) => x.visits), ...t.deadlines]
+const checkables = (t: Pick<Trial, 'planting' | 'tasks' | 'applications' | 'deadlines'>): Checkable[] =>
+  [t.planting, ...t.applications, ...t.tasks.flatMap((x) => x.visits), ...t.deadlines]
 
 /** The trial as stored: check-offs live in their own table, so they are left out. */
 export function toRow(trial: Trial): Omit<TrialRow, 'version'> {
@@ -18,7 +18,7 @@ export function toRow(trial: Trial): Omit<TrialRow, 'version'> {
 export function fromRows(rows: TrialRow[], checkOffs: CheckOffRow[]): Trial[] {
   const byItem = new Map(checkOffs.map((c) => [c.item_id, c]))
   return rows.map((r) => {
-    const trial: Trial = { ...structuredClone(r.data), id: r.id, season: r.season, code: r.code }
+    const trial: Trial = { ...structuredClone(r.data), id: r.id, season: r.season, code: r.code, planting: { id: r.id } }
     for (const x of checkables(trial)) {
       const c = byItem.get(x.id)
       if (c) x.completion = { status: c.status, by: c.name, date: c.date, note: c.note }
