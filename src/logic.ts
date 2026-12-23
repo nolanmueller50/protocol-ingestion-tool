@@ -139,6 +139,41 @@ export function stageOf(when: string): string {
   return 'Other timing'
 }
 
+// The Trial Summary sheet's own headings: VE is 7 DAP, VC 14, V1 21, V2 28. Later stages continue at that weekly pace.
+const WEEKLY = ['VE', 'VC', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6']
+const EMERGENCE_DAYS = 7
+
+const sprays = (trial: Trial) => trial.applications.filter((a) => a.method === 'foliar' || a.method === 'not_stated')
+
+/**
+ * The growth stage a timing is grouped under on the to-do list. "21 DAP" goes to the stage expected then,
+ * and "14 DAA" goes with the spray it counts from, when the trial has only one.
+ */
+export function groupOf(trial: Trial, when: string): string {
+  const stage = stageOf(when)
+  if (stage === 'Days after planting') {
+    const m = when.match(/(\d{1,3})(?:\s*(?:-|–|to)\s*\d{1,3})?\s*(DAP|DAE|days? after (?:planting|emergence))/i)
+    if (!m) return stage
+    const days = Number(m[1]) + (/DAE|emergence/i.test(m[2]) ? EMERGENCE_DAYS : 0)
+    return WEEKLY[Math.max(0, Math.round(days / 7) - 1)] ?? stage
+  }
+  if (stage === 'Days after spray') {
+    const named = when.match(/\b(VT|V\d{1,2}|R[1-8])\b/i)
+    if (named) return stageOf(named[1])
+    const only = sprays(trial)
+    if (only.length === 1 && !/^(Other|No) timing/.test(stageOf(only[0].stage))) return stageOf(only[0].stage)
+  }
+  return stage
+}
+
+/** Everything on a trial that gets checked off, apart from company deadlines. */
+export function progress(trial: Trial) {
+  const items = [trial.planting, ...trial.applications, ...trial.tasks.flatMap((t) => t.visits)]
+  return { done: items.filter((i) => i.completion).length, total: items.length }
+}
+
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+
 const pad = (n: number) => String(n).padStart(2, '0')
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
@@ -149,19 +184,21 @@ function addDays(iso: string, days: number) {
 }
 
 /**
- * Works out a calendar date for "30 DAP" from the day planting was checked off and "14 DAA" from the spray date.
+ * Works out a calendar date for "~6/10" from the season, "30 DAP" from the day planting was checked off and "14 DAA" from the spray date.
  * With more than one spray it is unclear which one a DAA counts from, so no date is given.
  */
 export function targetDate(trial: Trial, when: string): string | null {
+  const calendar = when.trim().match(/^~?\s*(\d{1,2}\/\d{1,2})$/)
+  if (calendar) return parseDate(`${calendar[1]}/${trial.season}`)
   const m = when.trim().match(/^(\d{1,3})\s*(DAP|DAA|DAT)\b/i)
   if (!m) return null
   if (m[2].toUpperCase() === 'DAP') {
     const planting = trial.planting.completion
     return planting?.status === 'done' ? addDays(planting.date, Number(m[1])) : null
   }
-  const sprays = trial.applications.filter((a) => a.method === 'foliar' || a.method === 'not_stated')
-  if (sprays.length !== 1 || sprays[0].completion?.status !== 'done') return null
-  return addDays(sprays[0].completion.date, Number(m[1]))
+  const only = sprays(trial)
+  if (only.length !== 1 || only[0].completion?.status !== 'done') return null
+  return addDays(only[0].completion.date, Number(m[1]))
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']

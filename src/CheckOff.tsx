@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from './Icon'
 import { shortDate, today } from './logic'
 import type { Completion } from './types'
 
@@ -11,12 +12,12 @@ export function CheckOff({ value, user, onChange }: { value?: Completion; user: 
   if (value) {
     return (
       <div className={`result ${value.status}`}>
-        <span>{value.status === 'done' ? '✓ Done' : '✕ Not done'} {shortDate(value.date)} by {value.by}{value.note && `: ${value.note}`}</span>
+        <span>{value.status === 'done' ? 'Done' : 'Not done'} {shortDate(value.date)} by {value.by}{value.note && `: ${value.note}`}</span>
         <button className="link" onClick={() => onChange(undefined)}>Undo</button>
       </div>
     )
   }
-  if (!open) return <button className="check" onClick={() => { setDate(today()); setNote(''); setOpen(true) }}>Check off</button>
+  if (!open) return <button className="check" onClick={() => { setDate(today()); setNote(''); setOpen(true) }}><Icon name="check" /><span>Check off</span></button>
 
   const save = (status: Completion['status']) => {
     onChange({ status, by: user, date, note: note.trim() })

@@ -11,7 +11,7 @@ export const CATEGORIES = {
   late_season: 'Late season rating',
   harvest: 'Harvest',
   harvest_subsample: 'Harvest subsample',
-  other: 'Other',
+  other: 'Other task',
 } as const
 export type Category = keyof typeof CATEGORIES
 

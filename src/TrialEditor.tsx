@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { treatmentLabel, treatments } from './export'
 import { missingStandards, newId, toVisits } from './logic'
 import type { Update } from './store'
 import { CATEGORIES, METHODS, type Category, type Method, type StandardTask, type Trial } from './types'
@@ -6,6 +7,9 @@ import { CATEGORIES, METHODS, type Category, type Method, type StandardTask, typ
 const Quote = ({ text }: { text: string }) => text ? <blockquote>{text}</blockquote> : <p className="muted small">Added by your team</p>
 
 export function TrialEditor({ trial, standards, update, back }: { trial: Trial; standards: StandardTask[]; update: Update; back: () => void }) {
+  const [editing, setEditing] = useState<string[]>([])
+  const startEdit = (id: string) => setEditing((x) => [...x, id])
+  const stopEdit = (id: string) => setEditing((x) => x.filter((y) => y !== id))
   const [confirming, setConfirming] = useState(false)
   const edit = (change: (t: Trial) => void) => update((d) => { const t = d.trials.find((x) => x.id === trial.id); if (t) change(t) })
   const field = (key: 'title' | 'company' | 'crop' | 'farm' | 'topic' | 'cropDestruct', label: string) => (
@@ -27,10 +31,10 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
     <>
       <button className="link" onClick={back}>← All trials</button>
       <div className="title-row">
-        <h1><span className="trial-id">{trial.code}</span> {trial.company}</h1>
+        <div><h1><span className="trial-id">{trial.code}</span> {trial.company}</h1><p className="muted">{trial.title}</p></div>
         {trial.status === 'review'
-          ? <button className="primary" onClick={() => edit((t) => { t.status = 'live' })}>{openMust ? `Approve with ${openMust} unanswered` : 'Approve trial'}</button>
-          : <button onClick={() => edit((t) => { t.status = 'review' })}>Take off to-do list</button>}
+          ? <button key="approve" className="primary" onClick={() => edit((t) => { t.status = 'live' })}>{openMust ? `Approve with ${openMust} unanswered` : 'Approve trial'}</button>
+          : <button key="remove" onClick={() => edit((t) => { t.status = 'review' })}>Take off to-do list</button>}
       </div>
       <p className={`notice ${trial.status}`}>{trial.status === 'review'
         ? 'Check each item against the protocol wording below it. The crew sees nothing from this trial until you approve it.'
@@ -56,6 +60,18 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
         <h2>Collect</h2>
         {trial.tasks.map((task) => {
           const editTask = (change: (x: Trial['tasks'][number]) => void) => edit((t) => { const x = t.tasks.find((y) => y.id === task.id); if (x) change(x) })
+          if (!editing.includes(task.id)) {
+            return (
+              <div className="read-item" key={task.id}>
+                <div className="row-body">
+                  <div className="row-head"><strong>{CATEGORIES[task.category]}</strong>{task.visits.map((v) => <span key={v.id} className="when">{v.when || 'not specified'}{v.completion && (v.completion.status === 'done' ? ' ✓' : ' ✕')}</span>)}</div>
+                  <p>{task.what || 'No description yet'}</p>
+                  <Quote text={task.quote} />
+                </div>
+                <button aria-label={`Edit ${CATEGORIES[task.category]}`} onClick={() => startEdit(task.id)}>Edit</button>
+              </div>
+            )
+          }
           return (
             <div className="edit-item" key={task.id}>
               <div className="edit-row">
@@ -73,13 +89,14 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
                 </div>
               </div>
               <div className="edit-foot"><Quote text={task.quote} />
+                <button onClick={() => stopEdit(task.id)}>Close</button>
                 <button className="link danger" disabled={task.visits.some((v) => v.completion)} title={task.visits.some((v) => v.completion) ? 'Undo the check-offs first' : ''} onClick={() => edit((t) => { t.tasks = t.tasks.filter((y) => y.id !== task.id) })}>Remove</button>
               </div>
             </div>
           )
         })}
         <div className="actions">
-          <button onClick={() => edit((t) => { t.tasks.push({ id: newId(), category: 'other', what: '', quote: '', source: 'team', visits: toVisits([]) }) })}>Add task</button>
+          <button onClick={() => { const id = newId(); startEdit(id); edit((t) => { t.tasks.push({ id, category: 'other', what: '', quote: '', source: 'team', visits: toVisits([]) }) }) }}>Add task</button>
           {standardTasks.length > 0 && <button onClick={() => edit((t) => { t.tasks.push(...missingStandards(t, standards)) })}>Add {standardTasks.length} standard {standardTasks.length === 1 ? 'task' : 'tasks'}</button>}
         </div>
       </section>
@@ -88,6 +105,18 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
         <h2>Spray and apply</h2>
         {trial.applications.map((a) => {
           const editApp = (change: (x: Trial['applications'][number]) => void) => edit((t) => { const x = t.applications.find((y) => y.id === a.id); if (x) change(x) })
+          if (!editing.includes(a.id)) {
+            return (
+              <div className="read-item" key={a.id}>
+                <div className="row-body">
+                  <div className="row-head"><strong>{METHODS[a.method]}</strong><span className="when spray-when">{a.stage || 'not specified'}{a.completion && (a.completion.status === 'done' ? ' ✓' : ' ✕')}</span></div>
+                  <table className="mixes"><tbody>{treatments(a).map((m) => <tr key={m.treatment}><th scope="row">{treatmentLabel(m.treatment)}</th><td>{m.mix}</td></tr>)}</tbody></table>
+                  <details><summary>Protocol wording</summary>{[...new Set(a.products.map((p) => p.quote))].map((q) => <Quote key={q} text={q} />)}</details>
+                </div>
+                <button aria-label={`Edit ${METHODS[a.method]} ${a.stage}`} onClick={() => startEdit(a.id)}>Edit</button>
+              </div>
+            )
+          }
           return (
             <div className="edit-item" key={a.id}>
               <div className="edit-row">
@@ -103,10 +132,11 @@ export function TrialEditor({ trial, standards, update, back }: { trial: Trial; 
                 })}</tbody>
               </table></div>
               <button className="link" onClick={() => editApp((x) => { x.products.push({ treatment: '', product: '', rate: '', quote: '' }) })}>+ Product</button>
+              <button onClick={() => stopEdit(a.id)}>Close</button>
             </div>
           )
         })}
-        <button onClick={() => edit((t) => { t.applications.push({ id: newId(), method: 'foliar', stage: '', products: [{ treatment: '', product: '', rate: '', quote: '' }] }) })}>Add application</button>
+        <button onClick={() => { const id = newId(); startEdit(id); edit((t) => { t.applications.push({ id, method: 'foliar', stage: '', products: [{ treatment: '', product: '', rate: '', quote: '' }] }) }) }}>Add application</button>
       </section>
 
       <section className="panel">

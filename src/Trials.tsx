@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { importTrials, newId, trialKey, upcomingSeason } from './logic'
+import { Progress } from './Icon'
+import { importTrials, newId, progress, trialKey, upcomingSeason } from './logic'
 import type { Update } from './store'
 import { CATEGORIES, type AppData, type Category, type Trial } from './types'
 
@@ -35,21 +36,31 @@ export function Trials({ data, trials, season, update, open }: { data: AppData; 
       </div>
       {message.length > 0 && <div className="notice" role="status">{message.map((m) => <p key={m}>{m}</p>)}</div>}
       {!trials.length && <p className="empty">Import the file the AI made from your protocols to get started.</p>}
-      <ul className="trial-list">
-        {trials.map((t) => {
-          const must = t.questions.filter((q) => q.priority === 'must' && !q.answer.trim()).length
-          return (
-            <li key={t.id}>
-              <button onClick={() => open(t.id)}>
-                <span className="trial-id">{t.code}</span>
-                <span className="grow"><strong>{t.company || 'No company'}</strong><span className="muted">{t.title}</span></span>
-                {must > 0 && <span className="target late">{must} to answer</span>}
-                <span className={`status ${t.status}`}>{t.status === 'live' ? 'Approved' : 'Needs review'}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {([['review', 'Needs review'], ['live', 'Approved']] as const).map(([status, heading]) => {
+        const group = trials.filter((t) => t.status === status)
+        if (!group.length) return null
+        return (
+          <section key={status}>
+            <h2>{heading} <span className="count">{group.length}</span></h2>
+            <ul className="trial-list">
+              {group.map((t) => {
+                const must = t.questions.filter((q) => q.priority === 'must' && !q.answer.trim()).length
+                return (
+                  <li key={t.id}>
+                    <button onClick={() => open(t.id)}>
+                      <span className="trial-id">{t.code}</span>
+                      <span className="grow"><strong>{t.company || 'No company'}</strong><span className="muted">{t.title}</span></span>
+                      <span className="muted farm">{t.farm}</span>
+                      {must > 0 && <span className="due soon">{must} to answer</span>}
+                      {status === 'live' && <Progress {...progress(t)} />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })}
 
       <details className="panel">
         <summary>Standard tasks</summary>

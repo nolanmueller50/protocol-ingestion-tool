@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSheets } from './export'
-import { DEFAULT_STANDARDS, importTrials, missingStandards, parseDate, parseTrial, stageOf, targetDate, upcomingSeason } from './logic'
+import { DEFAULT_STANDARDS, groupOf, importTrials, missingStandards, parseDate, parseTrial, stageOf, targetDate, upcomingSeason } from './logic'
 
 // Made-up trial. Real protocols must never be put in this repository.
 const raw = () => ({
@@ -75,6 +75,16 @@ describe('dates', () => {
     t.planting.completion = done('2026-05-20')
     expect(targetDate(t, '30 DAP')).toBe('2026-06-19')
   })
+})
+
+it('groups day counts under growth stages', () => {
+  const t = parseTrial(raw(), 2026)
+  expect(['7 DAP', '21 DAP', '42 DAP', '14-28 DAE', '14 DAA', '5 days after R3 application', 'V3'].map((w) => groupOf(t, w)))
+    .toEqual(['VE', 'V1', 'V4', 'V1', 'R1 (VT)', 'R3', 'V3'])
+  expect(groupOf(t, '90 DAP')).toBe('Days after planting')
+  t.applications.push({ ...t.applications[0], id: 'b', stage: 'R3' })
+  expect(groupOf(t, '14 DAA')).toBe('Days after spray')
+  expect(targetDate(t, '~6/10')).toBe('2026-06-10')
 })
 
 it('adds the standard tasks for the crop once', () => {
