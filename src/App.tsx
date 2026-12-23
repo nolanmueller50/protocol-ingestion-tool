@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { Account, Login } from './Account'
+import { AddProtocol } from './AddProtocol'
 import { Deadlines } from './Deadlines'
 import { downloadWorkbook } from './export'
 import { byCode, today } from './logic'
@@ -27,6 +28,8 @@ function Site({ email }: { email: string }) {
   const { data, user, update, status, error, waiting, offline, retry } = useStore(email)
   const [view, setView] = useState<View>('todo')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [message, setMessage] = useState<string[]>([])
   const [account, setAccount] = useState(false)
   const [chosenSeason, setSeason] = useState<number | null>(null)
   const [exportError, setExportError] = useState('')
@@ -47,7 +50,7 @@ function Site({ email }: { email: string }) {
   const trials = data.trials.filter((t) => t.season === season).sort(byCode)
   const live = trials.filter((t) => t.status === 'live')
   const open = data.trials.find((t) => t.id === openId)
-  const go = (v: View, id: string | null = null) => { setView(v); setOpenId(id); window.scrollTo(0, 0) }
+  const go = (v: View, id: string | null = null) => { setView(v); setOpenId(id); setAdding(false); setMessage([]); window.scrollTo(0, 0) }
 
   return (
     <>
@@ -74,9 +77,16 @@ function Site({ email }: { email: string }) {
         {(error || exportError) && <p className="alert" role="alert">{error || exportError}</p>}
         {view === 'todo' && <Todo trials={live} user={user} update={update} openTrial={(id) => go('trials', id)} waiting={trials.length - live.length} goTrials={() => go('trials')} />}
         {view === 'deadlines' && <Deadlines trials={live} user={user} update={update} openTrial={(id) => go('trials', id)} />}
-        {view === 'trials' && (open
+        {view === 'trials' && message.length > 0 && <div className="notice live" role="status">{message.map((m) => <p key={m}>{m}</p>)}</div>}
+        {view === 'trials' && (adding
+          ? <AddProtocol trials={data.trials} update={update} back={() => go('trials')} done={(added, messages) => {
+              go('trials', added.length === 1 ? added[0].id : null)
+              setSeason(added[0].season)
+              setMessage(messages)
+            }} />
+          : open
           ? <TrialEditor key={open.id} trial={open} standards={data.standards} update={update} back={() => go('trials')} />
-          : <Trials data={data} trials={trials} season={season} update={update} open={(id) => go('trials', id)} />)}
+          : <Trials data={data} trials={trials} season={season} add={() => { go('trials'); setAdding(true) }} update={update} open={(id) => go('trials', id)} />)}
       </main>
     </>
   )

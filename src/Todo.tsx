@@ -85,7 +85,7 @@ export function Todo({ trials, user, update, openTrial, waiting, goTrials }: {
     return (
       <section className="empty">
         <h1>Nothing to do yet</h1>
-        <p>{waiting ? `${waiting} ${waiting === 1 ? 'trial is' : 'trials are'} waiting for review. Work shows up here once a trial is approved.` : 'Import trials, then approve them to see the work here.'}</p>
+        <p>{waiting ? `${waiting} ${waiting === 1 ? 'trial is' : 'trials are'} waiting for review. Work shows up here once a trial is approved.` : 'Add protocols, then approve them to see the work here.'}</p>
         <button className="primary" onClick={goTrials}>Go to trials</button>
       </section>
     )

@@ -88,14 +88,30 @@ export const trialKey = (t: { season: number; code: string }) => `${t.season}/${
 /** Protocols arrive over the winter, so from September on the next season is the likely one. */
 export const upcomingSeason = (d = new Date()) => d.getFullYear() + (d.getMonth() >= 8 ? 1 : 0)
 
-/** Accepts one trial or a list of trials. Trials already in the app are never overwritten. */
-export function importTrials(json: string, existing: string[], season: number): ImportResult {
+/** Finds the JSON in an AI's reply, which may have a code block or a sentence around it. */
+function parseReply(text: string): unknown {
+  const start = text.search(/[[{]/)
+  const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'))
+  for (const part of [text, text.slice(start, end + 1)]) {
+    try { return JSON.parse(part) } catch { /* try the next */ }
+  }
+  throw new Error(start < 0
+    ? 'There is no trial data in this text. Copy the whole code block from the AI’s answer.'
+    : 'The answer is incomplete or not valid JSON. Copy the whole code block, from the first { to the last }.')
+}
+
+/** Accepts one trial or a list of trials. `details` are what the person typed for a single trial, and win over the AI's. Trials already in the app are never overwritten. */
+export function importTrials(json: string, existing: string[], season: number, details?: { code: string; farm: string }): ImportResult {
   const result: ImportResult = { added: [], skipped: [], errors: [] }
   let data: unknown
   try {
-    data = JSON.parse(json)
-  } catch {
-    return { ...result, errors: ['This is not a valid JSON file.'] }
+    data = parseReply(json)
+  } catch (e) {
+    return { ...result, errors: [(e as Error).message] }
+  }
+  const single = Array.isArray(data) && data.length === 1 ? data[0] : data
+  if (details?.code.trim() && isObj(single)) {
+    data = { ...single, trial_id: details.code, season, farm: details.farm.trim() || single.farm }
   }
   const seen = new Set(existing)
   for (const [i, raw] of (Array.isArray(data) ? data : [data]).entries()) {

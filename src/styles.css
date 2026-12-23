@@ -118,6 +118,15 @@ progress::-webkit-progress-bar { background: var(--line); } progress::-webkit-pr
 .panel h2 { margin-top: 0; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .fields > :first-child { grid-column: 1 / -1; }
+/* The steps are a real sequence, so they are numbered. */
+.fields.even > :first-child { grid-column: auto; }
+.choice { display: inline-flex; border: 1px solid var(--control); border-radius: 8px; overflow: hidden; }
+.choice button { border: 0; border-radius: 0; } .choice button:focus-visible { outline-offset: -3px; }
+.choice button[aria-pressed=true] { background: var(--field); color: #fff; font-weight: 650; }
+.steps { list-style: decimal; padding-left: 22px; margin: 14px 0; max-width: 72ch; } .steps li { padding: 6px 0 6px 4px; } .steps li::marker { font-weight: 650; }
+a { color: var(--green); text-underline-offset: 3px; }
+pre { max-height: 320px; overflow: auto; margin: 4px 0; padding: 12px; border-radius: 8px; background: #f3f6f3; font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { font-family: ui-monospace, Consolas, monospace; font-size: .9rem !important; max-height: 320px; overflow: auto; }
 .question { display: block; color: var(--ink); font-size: 1rem; margin: 14px 0; }
 .read-item { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .edit-item { padding: 14px; margin: 8px 0; border-radius: 10px; background: #f3f6f3; }

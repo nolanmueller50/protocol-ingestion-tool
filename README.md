@@ -2,9 +2,13 @@
 
 Turns research protocols into to-do lists for the field crew: what to collect, what to spray, and when.
 
+**One protocol:** on the website, go to Trials > Add a protocol. It gives you instructions to use with Claude or ChatGPT, and a box to paste the answer into.
+
+**Many at once:**
+
 1. **Convert** protocol files to text and images: `python ingest/convert.py OUTPUT_DIR FILE...` (first `pip install -r ingest/requirements.txt`).
 2. **Read** them with AI, following [ingest/INSTRUCTIONS.md](ingest/INSTRUCTIONS.md). The result is one JSON object per trial, or a list of them in one file.
-3. **Import** that file on the website's Trials page, check it against the protocol wording, and approve it.
+3. **Import** that file with Trials > Add a protocol > Choose a .json file, check it against the protocol wording, and approve it.
 4. **Work** from the to-do list, check items off, and export to Excel in the Trial Summary layout.
 
 ## Set up Supabase (once)

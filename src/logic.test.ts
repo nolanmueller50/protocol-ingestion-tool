@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSheets } from './export'
+import { buildPrompt } from './prompt'
+import { CATEGORIES, METHODS } from './types'
 import { DEFAULT_STANDARDS, groupOf, importTrials, missingStandards, parseDate, parseTrial, stageOf, targetDate, upcomingSeason } from './logic'
 
 // Made-up trial. Real protocols must never be put in this repository.
@@ -44,6 +46,21 @@ it('puts winter imports in the coming season, unless the file names one', () => 
   expect(upcomingSeason(new Date(2027, 2, 1))).toBe(2027)
   expect(parseTrial({ ...raw(), planted: '2026-05-01' }, 2027).season).toBe(2027)
   expect(parseTrial({ ...raw(), season: 2026 }, 2027).season).toBe(2026)
+})
+
+it('reads an answer pasted from a chat, and the typed details win', () => {
+  const reply = `Here is the trial:\n\`\`\`json\n${JSON.stringify(raw(), null, 2)}\n\`\`\`\nLet me know!`
+  const [t] = importTrials(reply, [], 2027, { code: ' 4_9 ', farm: '' }).added
+  expect([t.code, t.season, t.farm]).toEqual(['4_9', 2027, 'North'])
+  expect(importTrials(reply, ['2027/4_9'], 2027, { code: '4_9', farm: '' }).skipped).toEqual(['4_9'])
+  expect(importTrials(reply.slice(0, 200), [], 2027).errors[0]).toContain('incomplete')
+  expect(importTrials('Sorry, I can’t open that.', [], 2027).errors[0]).toContain('no trial data')
+})
+
+it('puts the trial details and the reading rules in the AI instructions', () => {
+  const prompt = buildPrompt({ code: '4_9', farm: 'North "40"', season: 2027 })
+  expect(prompt).toContain('{"trial_id":"4_9","season":2027,"farm":"North \\"40\\""}')
+  for (const word of [...Object.keys(CATEGORIES), ...Object.keys(METHODS)]) expect(prompt).toContain(`\`${word}\``)
 })
 
 describe('stages', () => {
